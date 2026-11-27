@@ -1,0 +1,20 @@
+# ============================================================================
+# ARCHIVOS QUE DOCKER NO COPIA AL CONSTRUIR EL CONTENEDOR
+# Evita meter basura, entornos locales o el archivo .env dentro de la imagen.
+# ============================================================================
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+db.sqlite3
+media/
+staticfiles/
+.git/
+.gitignore
+.env
+.vscode/
+.idea/

@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+<!-- Pantalla de confirmación: evita borrar un producto por accidente. -->
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm p-4 text-center">
+            <i class="bi bi-exclamation-octagon text-danger display-4 mb-3"></i>
+            <h4 class="fw-bold">¿Confirmar eliminación de producto?</h4>
+            <p class="text-muted">
+                Estás a punto de eliminar <strong>{{ producto.nombre }}</strong> (SKU: <code>{{ producto.sku }}</code>).
+                Esta acción no se puede deshacer de manera accidental.
+            </p>
+            <!-- Formulario con los botones para cancelar o eliminar el producto definitivamente. -->
+            <form method="post" class="d-flex justify-content-center gap-2 mt-3">
+                {% csrf_token %}
+                <a href="{% url 'producto_detail' producto.id %}" class="btn btn-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-danger">Eliminar definitivamente</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

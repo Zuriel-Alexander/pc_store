@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+<!-- Página con todos los datos de un producto: categoría, marca, descripción y existencias. -->
+{% block content %}
+<div class="mb-3">
+    <a href="{% url 'producto_list' %}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Volver al inventario
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm p-4">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <span class="badge bg-secondary mb-2">{{ producto.categoria.nombre }}</span>
+                    <span class="badge bg-dark mb-2">{{ producto.marca.nombre }}</span>
+                    <h3 class="fw-bold">{{ producto.nombre }}</h3>
+                    <p class="text-muted small">SKU: <strong>{{ producto.sku }}</strong></p>
+                </div>
+                <span class="badge {{ producto.badge_class }} fs-6">{{ producto.estado_stock }}</span>
+            </div>
+
+            <hr>
+            <h6 class="fw-bold">Descripción</h6>
+            <p class="text-secondary">{{ producto.descripcion|default:"Sin descripción adicional." }}</p>
+
+            <!-- Si el producto es una computadora armada, aquí se muestran sus piezas. -->
+            {% if producto.es_computadora_armada %}
+            <div class="mt-3 p-3 bg-light rounded-3 border">
+                <h5 class="fw-bold mb-3"><i class="bi bi-pc-display-horizontal text-primary me-2"></i>Especificaciones de la Computadora Armada</h5>
+                <div class="row g-2 small">
+                    <div class="col-md-6"><strong>Procesador (CPU):</strong> {{ producto.especificaciones_pc.procesador }}</div>
+                    <div class="col-md-6"><strong>Tarjeta Gráfica (GPU):</strong> {{ producto.especificaciones_pc.tarjeta_grafica }}</div>
+                    <div class="col-md-6"><strong>Memoria RAM:</strong> {{ producto.especificaciones_pc.memoria_ram }}</div>
+                    <div class="col-md-6"><strong>Almacenamiento:</strong> {{ producto.especificaciones_pc.almacenamiento }}</div>
+                    <div class="col-md-6"><strong>Tarjeta Madre:</strong> {{ producto.especificaciones_pc.tarjeta_madre }}</div>
+                    <div class="col-md-6"><strong>Fuente de Poder:</strong> {{ producto.especificaciones_pc.fuente_poder }}</div>
+                    <div class="col-md-12"><strong>Gabinete:</strong> {{ producto.especificaciones_pc.gabinete }}</div>
+                </div>
+                {% if producto.especificaciones_pc.descripcion_especificaciones %}
+                    <div class="mt-2 pt-2 border-top small text-muted">
+                        {{ producto.especificaciones_pc.descripcion_especificaciones }}
+                    </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- Botones para editar o eliminar este producto. -->
+            <div class="mt-4 d-flex gap-2">
+                <a href="{% url 'producto_update' producto.id %}" class="btn btn-outline-primary">Editar</a>
+                <a href="{% url 'producto_delete' producto.id %}" class="btn btn-outline-danger">Eliminar</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Tarjeta con el precio de venta y las existencias disponibles. -->
+        <div class="card border-0 shadow-sm p-4">
+            <div class="text-muted small">Precio de Venta</div>
+            <div class="display-6 fw-bold text-dark mb-2">${{ producto.precio_venta }}</div>
+            <p class="small text-muted mb-3">
+                Existencias actuales: <strong>{{ producto.stock }} unidades</strong> (Mínimo: {{ producto.stock_minimo }})
+            </p>
+
+            <!-- Formulario para elegir cuántas unidades vender y agregarlas al carrito. -->
+            <form action="{% url 'carrito_agregar' %}" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="producto_id" value="{{ producto.id }}">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Cantidad a vender</label>
+                    <input type="number" name="cantidad" value="1" min="1" max="{{ producto.stock }}" class="form-control" {% if producto.stock == 0 %}disabled{% endif %}>
+                </div>
+                <button type="submit" class="btn btn-success w-100 fw-semibold" {% if producto.stock == 0 %}disabled{% endif %}>
+                    <i class="bi bi-cart-plus me-1"></i>Agregar al carrito / Comprar
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

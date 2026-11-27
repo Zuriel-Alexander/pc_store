@@ -1,0 +1,474 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechCore | Tienda de Componentes de PC & Punto de Venta</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0b1120;
+            --bg-card: #151f32;
+            --bg-surface: #1e293b;
+            --border-card: #2d3b55;
+            --accent-cyan: #38bdf8;
+            --accent-green: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-rose: #f43f5e;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+        }
+        /* Barra de Navegación */
+        .store-header {
+            background: #0f172a;
+            border-bottom: 2px solid #1e293b;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        .brand-badge {
+            background: var(--accent-cyan);
+            color: #04101e;
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 4px;
+            letter-spacing: 0.05em;
+        }
+        .nav-link-custom {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.88rem;
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            transition: all 0.15s;
+        }
+        .nav-link-custom:hover, .nav-link-custom.active {
+            color: #ffffff;
+            background: #1e293b;
+        }
+
+        /* Tarjetas de Métricas */
+        .metric-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 10px;
+            padding: 1rem 1.2rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .metric-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+        .metric-value {
+            font-size: 1.7rem;
+            font-weight: 800;
+            color: #ffffff;
+            font-family: monospace;
+        }
+
+        /* Venta Rápida Box */
+        .quick-sale-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 12px;
+            padding: 1.2rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        /* Tarjetas de Producto / Hardware Cards */
+        .product-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 10px;
+            padding: 1.1rem;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        .product-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--accent-cyan);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+        }
+        .product-icon {
+            width: 46px;
+            height: 46px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-cyan);
+            font-size: 1.4rem;
+        }
+        .tag-category {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--accent-cyan);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .product-name {
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: #ffffff;
+            line-height: 1.3;
+            margin-top: 4px;
+            margin-bottom: 4px;
+        }
+        .product-sku {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-family: monospace;
+        }
+        .product-price {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--accent-green);
+            font-family: monospace;
+        }
+        .specs-mini {
+            background: #0f172a;
+            border: 1px solid #243247;
+            border-radius: 6px;
+            padding: 8px;
+            font-size: 0.75rem;
+            color: #cbd5e1;
+            margin: 8px 0;
+        }
+
+        /* Formularios y Botones */
+        .form-dark {
+            background-color: #0f172a !important;
+            border: 1px solid #334155 !important;
+            color: #f8fafc !important;
+        }
+        .form-dark:focus {
+            border-color: var(--accent-cyan) !important;
+            box-shadow: 0 0 0 0.2rem rgba(56, 189, 248, 0.25) !important;
+        }
+        .btn-cyan {
+            background: #0284c7;
+            color: #ffffff;
+            font-weight: 700;
+            border: none;
+        }
+        .btn-cyan:hover {
+            background: #0369a1;
+            color: #ffffff;
+        }
+        .ticket-item {
+            background: #0f172a;
+            border: 1px solid #243247;
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Encabezado Principal y Menú Superior -->
+    <header class="store-header py-2 px-4 sticky-top">
+        <div class="d-flex flex-wrap justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-3">
+                <a href="{% url 'dashboard' %}" class="text-white text-decoration-none d-flex align-items-center gap-2">
+                    <div class="p-2 rounded bg-dark border border-secondary text-info">
+                        <i class="bi bi-cpu-fill fs-5"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold fs-5 d-flex align-items-center gap-2">
+                            <span>TECHCORE</span>
+                            <span class="brand-badge">PC STORE</span>
+                        </div>
+                        <div class="text-secondary small" style="font-size: 0.72rem;">
+                            SISTEMA WEB DE INVENTARIO Y PUNTO DE VENTA // TIENDA DE HARDWARE
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Accesos Directos a Vistas Clave -->
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-2 mt-md-0">
+                <a href="{% url 'dashboard' %}" class="nav-link-custom active"><i class="bi bi-grid-fill me-1"></i>Tienda / Dashboard</a>
+                <a href="{% url 'producto_list' %}" class="nav-link-custom"><i class="bi bi-box-seam me-1"></i>Inventario</a>
+                <a href="{% url 'computadora_list' %}" class="nav-link-custom"><i class="bi bi-pc-display me-1"></i>PCs Armadas</a>
+                <!-- Botón para ir directo a registrar una venta nueva. -->
+                <a href="{% url 'punto_venta' %}" class="btn btn-primary btn-sm fw-bold ms-2">
+                    <i class="bi bi-cart3 me-1"></i>Punto de Venta POS
+                </a>
+                <a href="/admin/" class="btn btn-outline-secondary btn-sm ms-1">
+                    <i class="bi bi-shield-lock me-1"></i>Panel Admin
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <div class="container-fluid px-4 py-4">
+        <!-- Aquí se muestran los avisos del sistema (venta realizada, errores, etc.). -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show border-0 shadow mb-4" role="alert">
+                    <i class="bi bi-check-circle-fill me-2"></i>{{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Tarjetas de Estadísticas de la Tienda -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="metric-card">
+                    <div class="metric-title"><i class="bi bi-tags text-info me-1"></i>Total Componentes</div>
+                    <div class="metric-value text-info">{{ productos_lista.count }}</div>
+                    <div class="text-secondary small">Modelos disponibles en tienda</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="metric-card">
+                    <div class="metric-title"><i class="bi bi-check2-circle text-success me-1"></i>Stock Óptimo</div>
+                    <div class="metric-value text-success">{{ productos_disponibles }}</div>
+                    <div class="text-secondary small">Listos para entrega inmediata</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="metric-card">
+                    <div class="metric-title"><i class="bi bi-exclamation-triangle text-warning me-1"></i>Stock Bajo / Alertas</div>
+                    <div class="metric-value text-warning">{{ stock_bajo_count }}</div>
+                    <div class="text-secondary small">Requieren reabastecimiento</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="metric-card">
+                    <div class="metric-title"><i class="bi bi-currency-dollar text-primary me-1"></i>Ingresos por Ventas</div>
+                    <div class="metric-value text-primary">${{ total_vendido|floatformat:2 }}</div>
+                    <div class="text-secondary small">{{ ventas_hoy_count }} ventas procesadas hoy</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Módulo de Venta Rápida Directa -->
+        <div class="quick-sale-box mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="fw-bold text-white fs-6">
+                    <i class="bi bi-lightning-charge-fill text-warning me-1"></i>Venta Rápida de Mostrador
+                </div>
+                <button class="btn btn-outline-info btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#modalNuevoComponente">
+                    <i class="bi bi-plus-lg me-1"></i>+ Agregar Nuevo Producto
+                </button>
+            </div>
+            <!-- Formulario de venta rápida: se elige un producto y la cantidad para venderlo sin salir de esta página. -->
+            <form action="{% url 'venta_rapida' %}" method="post" class="row g-2 align-items-end">
+                {% csrf_token %}
+                <div class="col-md-5">
+                    <label class="form-label small text-secondary fw-semibold mb-1">Producto / Componente</label>
+                    <select name="producto_id" class="form-select form-dark" required>
+                        <option value="">Selecciona un componente o computadora...</option>
+                        <!-- Lista de productos disponibles que se pueden elegir para vender. -->
+                        {% for p in productos_lista %}
+                            <option value="{{ p.id }}">{{ p.nombre }} — ${{ p.precio_venta }} (Stock: {{ p.stock }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-secondary fw-semibold mb-1">Cantidad</label>
+                    <input type="number" name="cantidad" value="1" min="1" class="form-control form-dark" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-secondary fw-semibold mb-1">Cliente / Nota (Opcional)</label>
+                    <input type="text" name="cliente_nota" class="form-control form-dark" placeholder="Cliente Mostrador">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-cyan w-100 py-2">
+                        <i class="bi bi-cart-check me-1"></i>Confirmar Venta
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Catálogo de Productos y Registro de Ventas -->
+        <div class="row g-4">
+            <!-- Catálogo Principal de Hardware -->
+            <div class="col-lg-8">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold text-white mb-0">
+                        <i class="bi bi-gpu-card text-info me-2"></i>Catálogo de Componentes y Computadoras
+                    </h5>
+                    <a href="{% url 'producto_list' %}" class="btn btn-sm btn-outline-secondary">Ver modo tabla completa</a>
+                </div>
+
+                <div class="row g-3">
+                    <!-- Aquí se recorre la lista de productos y se muestra cada uno en una tarjeta con su precio y existencias. -->
+                    {% for p in productos_lista %}
+                    <div class="col-md-6 col-xl-4">
+                        <div class="product-card">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div class="product-icon">
+                                    {% if "PC" in p.nombre or "Gaming" in p.nombre or p.es_computadora_armada %}
+                                        <i class="bi bi-pc-display"></i>
+                                    {% elif "GeForce" in p.nombre or "Radeon" in p.nombre or "RTX" in p.nombre or "RX" in p.nombre %}
+                                        <i class="bi bi-gpu-card"></i>
+                                    {% elif "Ryzen" in p.nombre or "Intel" in p.nombre or "Core" in p.nombre %}
+                                        <i class="bi bi-cpu"></i>
+                                    {% elif "RAM" in p.categoria.nombre or "Fury" in p.nombre or "Vengeance" in p.nombre %}
+                                        <i class="bi bi-memory"></i>
+                                    {% elif "NVMe" in p.nombre or "SSD" in p.nombre or "HDD" in p.nombre %}
+                                        <i class="bi bi-device-ssd"></i>
+                                    {% else %}
+                                        <i class="bi bi-motherboard"></i>
+                                    {% endif %}
+                                </div>
+                                <div>
+                                    {% if p.stock > p.stock_minimo %}
+                                        <span class="badge bg-success text-white px-2 py-1">Disponible</span>
+                                    {% elif p.stock > 0 %}
+                                        <span class="badge bg-warning text-dark px-2 py-1">Stock Bajo</span>
+                                    {% else %}
+                                        <span class="badge bg-danger text-white px-2 py-1">Agotado</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="tag-category">{{ p.categoria.nombre }} • {{ p.marca.nombre }}</div>
+                            <div class="product-name" title="{{ p.nombre }}">{{ p.nombre }}</div>
+                            <div class="product-sku">SKU: {{ p.sku }}</div>
+
+                            {% if p.especificaciones_pc %}
+                            <div class="specs-mini">
+                                <div><strong>CPU:</strong> {{ p.especificaciones_pc.procesador|truncatechars:26 }}</div>
+                                <div><strong>GPU:</strong> {{ p.especificaciones_pc.tarjeta_grafica|truncatechars:26 }}</div>
+                                <div><strong>RAM:</strong> {{ p.especificaciones_pc.memoria_ram|truncatechars:26 }}</div>
+                            </div>
+                            {% endif %}
+
+                            <div class="mt-auto pt-3 border-top border-secondary border-opacity-25 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="text-secondary small fw-semibold">PRECIO</div>
+                                    <div class="product-price">${{ p.precio_venta }}</div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="text-secondary small mb-1">{{ p.stock }} en stock</div>
+                                    <!-- Botón para agregar este producto al carrito de venta. -->
+                                    <form action="{% url 'carrito_agregar' %}" method="post" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="producto_id" value="{{ p.id }}">
+                                        <input type="hidden" name="cantidad" value="1">
+                                        <button type="submit" class="btn btn-outline-info btn-sm fw-semibold" {% if p.stock == 0 %}disabled{% endif %}>
+                                            <i class="bi bi-cart-plus me-1"></i>+ Carrito
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Panel de Ventas Recientes -->
+            <div class="col-lg-4">
+                <div class="metric-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25">
+                        <!-- Ventas recientes: las últimas compras hechas en la tienda. -->
+                        <h6 class="fw-bold text-white mb-0">
+                            <i class="bi bi-receipt text-primary me-2"></i>Historial de Ventas Recientes
+                        </h6>
+                        <a href="{% url 'historial_ventas' %}" class="btn btn-sm btn-outline-secondary">Ver historial</a>
+                    </div>
+
+                    <div class="d-flex flex-column gap-2">
+                        <!-- Aquí se repite una fila por cada venta reciente. -->
+                        {% for v in ventas_recientes %}
+                        <div class="ticket-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-bold text-info small">Folio #{{ v.id|stringformat:"04d" }}</div>
+                                <div class="text-light small text-truncate" style="max-width: 170px;">{{ v.cliente_nota }}</div>
+                                <div class="text-secondary small" style="font-size: 0.75rem;">{{ v.fecha|date:"d/m/Y H:i" }}</div>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold text-success fs-6">${{ v.total }}</div>
+                                <a href="{% url 'venta_detail' v.id %}" class="btn btn-sm btn-outline-light py-0 px-2 small">Detalles</a>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="text-center text-muted py-4 small">No hay transacciones registradas.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Registrar Componente Rápido -->
+    <div class="modal fade" id="modalNuevoComponente" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <!-- Ventana emergente con el formulario para registrar un componente nuevo en el inventario. -->
+            <form action="{% url 'producto_quick_create' %}" method="post" class="modal-content bg-dark border border-secondary">
+                {% csrf_token %}
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title text-info fw-bold">+ Registrar Nuevo Componente</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary fw-semibold">Código SKU (Único)</label>
+                        <input type="text" name="sku" class="form-control form-dark" placeholder="Ej. GPU-RTX4070-01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary fw-semibold">Nombre Comercial</label>
+                        <input type="text" name="nombre" class="form-control form-dark" placeholder="Ej. GeForce RTX 4070 12GB" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small text-secondary fw-semibold">Marca</label>
+                            <select name="marca" class="form-select form-dark" required>
+                                <!-- Lista de marcas (Intel, AMD, etc.) para elegir la del nuevo componente. -->
+                                {% for m in marcas %}
+                                    <option value="{{ m.id }}">{{ m.nombre }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-secondary fw-semibold">Categoría</label>
+                            <select name="categoria" class="form-select form-dark" required>
+                                {% for c in categorias %}
+                                    <option value="{{ c.id }}">{{ c.nombre }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label small text-secondary fw-semibold">Precio Venta ($)</label>
+                            <input type="number" step="0.01" min="1" name="precio_venta" class="form-control form-dark" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-secondary fw-semibold">Stock Inicial</label>
+                            <input type="number" min="0" name="stock" class="form-control form-dark" value="5" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-cyan btn-sm">Guardar en Inventario</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Archivo que hace funcionar las ventanas emergentes y menús de esta página. -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

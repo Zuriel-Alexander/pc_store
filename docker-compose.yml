@@ -1,0 +1,46 @@
+# ============================================================================
+# DOCKER COMPOSE: enciende toda la tienda con un solo comando (docker compose up).
+# Define dos "cajas" (servicios) que trabajan juntas:
+#   - db:  la base de datos PostgreSQL, donde se guarda toda la información.
+#   - web: la tienda en sí (el programa Django), que se conecta a la base de datos.
+# ============================================================================
+services:
+  # --- Base de datos: aquí se guardan productos, ventas y usuarios ---
+  db:
+    image: postgres:15-alpine
+    container_name: techcore_db
+    restart: unless-stopped        # Si se apaga por error, vuelve a encenderse sola
+    env_file:
+      - .env                       # Usuario y contraseña de la base de datos, leídos del archivo .env
+    ports:
+      - "5433:5432"                # Permite entrar a la base de datos desde tu computadora por el puerto 5433
+    volumes:
+      - postgres_data:/var/lib/postgresql/data   # Carpeta permanente: los datos NO se pierden al apagar Docker
+    healthcheck:                   # Prueba periódica para saber si la base de datos ya está lista
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # --- La tienda: el sistema que usan los empleados desde el navegador ---
+  web:
+    build: .                       # Se construye usando el archivo Dockerfile
+    container_name: techcore_web
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"                # La tienda se abre en http://localhost:8000
+    volumes:
+      - .:/app                     # Comparte el código con el contenedor (los cambios se ven al instante)
+      - static_volume:/app/staticfiles   # Carpeta permanente de estilos e íconos
+      - media_volume:/app/media          # Carpeta permanente de las fotos de productos
+    depends_on:
+      db:
+        condition: service_healthy # La tienda espera a que la base de datos esté lista antes de encender
+
+# Espacios de almacenamiento permanente que Docker administra (sobreviven aunque se apague todo).
+volumes:
+  postgres_data:
+  static_volume:
+  media_volume:

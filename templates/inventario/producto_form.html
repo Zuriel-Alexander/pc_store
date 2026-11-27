@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+<!-- Página para crear o editar un producto del inventario. -->
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm p-4">
+            <h4 class="fw-bold mb-3">{{ titulo }}</h4>
+            <!-- Formulario con los datos del producto (nombre, precio, existencias, foto). -->
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="row g-3">
+                    {% for field in form %}
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                            <div class="text-danger small">{{ field.errors|striptags }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="mt-4 d-flex justify-content-end gap-2">
+                    <!-- Botones para cancelar o guardar los cambios. -->
+                    <a href="{% url 'producto_list' %}" class="btn btn-secondary">Cancelar</a>
+                    <button type="submit" class="btn btn-dark">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

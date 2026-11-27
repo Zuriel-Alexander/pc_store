@@ -1,0 +1,15 @@
+# ============================================================================
+# ARCHIVOS QUE GIT NO DEBE SUBIR AL REPOSITORIO
+# Son archivos temporales, locales o con contraseñas que no van al historial.
+# ============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+.env
+venv/
+.venv/
+db.sqlite3
+staticfiles/
+media/
+.vscode/
+.idea/

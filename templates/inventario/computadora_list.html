@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+<!-- Página que muestra las computadoras armadas y sus especificaciones. -->
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="fw-bold mb-0">Computadoras Armadas</h3>
+        <p class="text-muted small mb-0">Equipos preensamblados con desglose completo de especificaciones técnicas</p>
+    </div>
+    <button class="btn btn-dark btn-sm" data-bs-toggle="collapse" data-bs-target="#formNuevaPC">
+        + Asociar Especificaciones a Producto
+    </button>
+</div>
+
+<div class="collapse mb-4" id="formNuevaPC">
+    <div class="card border-0 shadow-sm p-3">
+        <h6 class="fw-bold mb-3">Registrar Especificaciones de Computadora Armada</h6>
+        <!-- Formulario para registrar las piezas (procesador, memoria, etc.) de una computadora armada. -->
+        <form method="post">
+            {% csrf_token %}
+            <div class="row g-2">
+                {% for field in form %}
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">{{ field.label }}</label>
+                    {{ field }}
+                </div>
+                {% endfor %}
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm mt-3">Guardar Especificaciones</button>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Aquí se repite una tarjeta por cada computadora armada de la tienda. -->
+    {% for pc in computadoras %}
+    <div class="col-md-6 col-xl-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="badge bg-info text-dark">{{ pc.producto.sku }}</span>
+                    <span class="badge {{ pc.producto.badge_class }}">{{ pc.producto.estado_stock }} (Stock: {{ pc.producto.stock }})</span>
+                </div>
+                <h5 class="fw-bold">{{ pc.producto.nombre }}</h5>
+                <div class="fs-4 fw-bold text-primary mb-3">${{ pc.producto.precio_venta }}</div>
+
+                <ul class="list-unstyled small mb-3">
+                    <li class="mb-1"><i class="bi bi-cpu me-2 text-secondary"></i><strong>CPU:</strong> {{ pc.procesador }}</li>
+                    <li class="mb-1"><i class="bi bi-gpu-card me-2 text-secondary"></i><strong>GPU:</strong> {{ pc.tarjeta_grafica }}</li>
+                    <li class="mb-1"><i class="bi bi-memory me-2 text-secondary"></i><strong>RAM:</strong> {{ pc.memoria_ram }}</li>
+                    <li class="mb-1"><i class="bi bi-device-ssd me-2 text-secondary"></i><strong>Almacenamiento:</strong> {{ pc.almacenamiento }}</li>
+                    <li class="mb-1"><i class="bi bi-motherboard me-2 text-secondary"></i><strong>Motherboard:</strong> {{ pc.tarjeta_madre }}</li>
+                    <li class="mb-1"><i class="bi bi-lightning me-2 text-secondary"></i><strong>Fuente:</strong> {{ pc.fuente_poder }}</li>
+                    <li class="mb-1"><i class="bi bi-pc me-2 text-secondary"></i><strong>Gabinete:</strong> {{ pc.gabinete }}</li>
+                </ul>
+            </div>
+            <div class="card-footer bg-white border-0 d-flex justify-content-between">
+                <a href="{% url 'producto_detail' pc.producto.id %}" class="btn btn-sm btn-outline-secondary">Ver detalles</a>
+                <!-- Botón para agregar esta computadora al carrito de venta. -->
+                <form action="{% url 'carrito_agregar' %}" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="producto_id" value="{{ pc.producto.id }}">
+                    <input type="hidden" name="cantidad" value="1">
+                    <button type="submit" class="btn btn-sm btn-dark" {% if pc.producto.stock == 0 %}disabled{% endif %}>
+                        Agregar al Punto de Venta
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12 text-center text-muted py-4">No hay computadoras armadas registradas.</div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+<!-- Página para ver y crear marcas de productos (Intel, AMD, etc.). -->
+{% block content %}
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm p-3">
+            <h5 class="fw-bold mb-3">Registrar Marca</h5>
+            <!-- Formulario para registrar una marca nueva. -->
+            <form method="post">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit" class="btn btn-dark w-100">Guardar</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-bold">Marcas Registradas</div>
+            <div class="table-responsive">
+                <!-- Tabla con todas las marcas registradas. -->
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Marca</th>
+                            <th>Descripción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in marcas %}
+                        <tr>
+                            <td>{{ m.id }}</td>
+                            <td class="fw-semibold">{{ m.nombre }}</td>
+                            <td class="text-muted small">{{ m.descripcion }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TechCore OS | Enterprise Hardware Manager{% endblock %}</title>
+    <!-- Aquí se cargan los estilos (colores y formas) que hacen que todas las páginas de la tienda se vean bien. -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="{% static 'css/styles.css' %}" rel="stylesheet">
+</head>
+<body>
+    <!-- Barra Superior Principal -->
+    <header class="tech-header py-2 px-4 sticky-top">
+        <div class="d-flex flex-wrap justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-3">
+                <a href="{% url 'dashboard' %}" class="text-white text-decoration-none d-flex align-items-center gap-2">
+                    <div class="p-2 rounded bg-dark border border-info border-opacity-50">
+                        <i class="bi bi-motherboard text-info fs-5"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold tracking-wide d-flex align-items-center gap-2">
+                            <span>TECHCORE</span>
+                            <span class="brand-badge">HARDWARE POS</span>
+                        </div>
+                        <div class="text-muted" style="font-size: 0.68rem; font-family: monospace;">
+                            DEBIAN LINUX // DOCKER ENGINE 15 // DJANGO 5.X
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Esta parte solo se muestra si alguien ya inició sesión en el sistema. -->
+            {% if user.is_authenticated %}
+            <div class="d-flex align-items-center gap-3 mt-2 mt-md-0">
+                <!-- Resumen rápido: cuántos productos hay, cuántos tienen existencias y cuántas ventas se han hecho. -->
+                <div class="d-none d-md-flex align-items-center gap-2 px-3 py-1 rounded bg-black bg-opacity-40 border border-secondary border-opacity-25 small font-monospace">
+                    <span class="text-info"><i class="bi bi-hdd-stack me-1"></i>{{ nav_total_componentes }} ITEMS</span>
+                    <span class="text-secondary">|</span>
+                    <span class="text-success"><i class="bi bi-shield-check me-1"></i>{{ nav_en_stock }} EN STOCK</span>
+                    <span class="text-secondary">|</span>
+                    <span class="text-warning"><i class="bi bi-cart3 me-1"></i>{{ nav_ventas_realizadas }} VENTAS</span>
+                </div>
+
+                <!-- Menú del usuario: muestra su nombre y permite entrar al panel de administración o cerrar sesión. -->
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-person-fill-gear text-info"></i>
+                        <span>{{ user.username }}</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark shadow">
+                        <li><a class="dropdown-item" href="/admin/"><i class="bi bi-sliders me-2"></i>Django Admin</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <!-- Botón para salir del sistema de forma segura. -->
+                            <form action="{% url 'logout' %}" method="post" class="px-2">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger btn-sm w-100"><i class="bi bi-power me-1"></i>Cerrar Sesión</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </header>
+
+    {% if user.is_authenticated %}
+    <!-- Barra Horizontal de Módulos (Reemplaza el menú lateral tradicional) -->
+    <nav class="subnav-bar py-1 px-4">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a class="subnav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
+                <i class="bi bi-grid-1x2"></i> Command Center
+            </a>
+            <a class="subnav-link {% if 'producto' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'producto_list' %}">
+                <i class="bi bi-cpu"></i> Inventario de Componentes
+            </a>
+            <a class="subnav-link {% if request.resolver_match.url_name == 'computadora_list' %}active{% endif %}" href="{% url 'computadora_list' %}">
+                <i class="bi bi-pc-display-horizontal"></i> PCs Pre-ensambladas
+            </a>
+            <a class="subnav-link {% if request.resolver_match.url_name == 'punto_venta' %}active{% endif %}" href="{% url 'punto_venta' %}">
+                <i class="bi bi-terminal-plus"></i> Terminal POS
+            </a>
+            <a class="subnav-link {% if 'historial' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'historial_ventas' %}">
+                <i class="bi bi-receipt"></i> Libro de Ventas
+            </a>
+            <a class="subnav-link {% if request.resolver_match.url_name == 'categoria_list' %}active{% endif %}" href="{% url 'categoria_list' %}">
+                <i class="bi bi-diagram-3"></i> Categorías
+            </a>
+            <a class="subnav-link {% if request.resolver_match.url_name == 'marca_list' %}active{% endif %}" href="{% url 'marca_list' %}">
+                <i class="bi bi-bookmarks"></i> Marcas
+            </a>
+            <a class="subnav-link ms-auto text-info" href="/admin/">
+                <i class="bi bi-box-arrow-up-right"></i> Panel Maestro
+            </a>
+        </div>
+    </nav>
+    {% endif %}
+
+    <!-- Área de Trabajo Principal Full-Width -->
+    <main class="container-fluid px-4 py-4">
+        <!-- Aquí aparecen los avisos al usuario, por ejemplo "Venta registrada" o un mensaje de error. -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show border-0 shadow" role="alert">
+                    <i class="bi {% if message.tags == 'error' %}bi-slash-circle-fill{% else %}bi-check-all{% endif %} me-2"></i>
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Aquí se coloca el contenido propio de cada página (inventario, ventas, etc.); lo demás se repite en todas. -->
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Este archivo hace funcionar los menús desplegables y las ventanas emergentes. -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
