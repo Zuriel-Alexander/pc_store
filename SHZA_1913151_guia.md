@@ -36,23 +36,33 @@
 
 * **(a) Tres componentes en serie** ($A_{\text{proxy}} = 0.999$, $A_{\text{api}} = 0.995$, $A_{\text{bd}} = 0.9995$):
 
-$$A_{\text{total}} = 0.999 \times 0.995 \times 0.9995 = 0.9935079975 \approx \mathbf{0.9935080} \quad (\mathbf{99.3508\%})$$
+$$
+A_{\text{total}} = 0.999 \times 0.995 \times 0.9995 = 0.9935079975 \approx \mathbf{0.9935080} \quad (\mathbf{99.3508\%})
+$$
 
 Tiempo de caída mensual esperado ($30\text{ días} = 43{,}200\text{ min}$):
 
-$$(1 - 0.9935079975) \times 43{,}200 = \mathbf{280.45\text{ minutos/mes}} \quad (\approx 4.67\text{ horas})$$
+$$
+(1 - 0.9935079975) \times 43{,}200 = \mathbf{280.45\text{ minutos/mes}} \quad (\approx 4.67\text{ horas})
+$$
 
 * **(b) Dos réplicas independientes de la API en paralelo:**
 
-$$A_{\text{api\_2}} = 1 - (1 - 0.995)^2 = 1 - 0.000025 = 0.999975 \quad (99.9975\%)$$
+$$
+A_{\text{api},2} = 1 - (1 - 0.995)^2 = 1 - 0.000025 = 0.999975 \quad (99.9975\%)
+$$
 
 Nueva disponibilidad total del sistema:
 
-$$A_{\text{total}} = 0.999 \times 0.999975 \times 0.9995 = 0.9984755125 \approx \mathbf{0.9984755} \quad (\mathbf{99.8476\%})$$
+$$
+A_{\text{total}} = 0.999 \times 0.999975 \times 0.9995 = 0.9984755125 \approx \mathbf{0.9984755} \quad (\mathbf{99.8476\%})
+$$
 
 Tiempo de caída mensual esperado:
 
-$$(1 - 0.9984755125) \times 43{,}200 = \mathbf{65.86\text{ minutos/mes}} \quad (\approx 1.10\text{ horas})$$
+$$
+(1 - 0.9984755125) \times 43{,}200 = \mathbf{65.86\text{ minutos/mes}} \quad (\approx 1.10\text{ horas})
+$$
 
 * **(c) Análisis de cuello de botella y estado:**
   El cuello de botella ahora es el proxy Nginx ($99.9\%$). Se mejora colocando dos instancias de Nginx en esquema activo-pasivo o activo-activo con IP virtual flotante (`Keepalived` / VRRP) o detrás de un balanceador de carga administrado. Duplicar la base de datos no equivale al cálculo paralelo simple de la API porque la API es sin estado (*stateless*), mientras que la base de datos guarda estado y requiere sincronización, replicación, quórum para evitar *split-brain* y tiempos de *failover* (Grubor, Cap. 3).
@@ -213,7 +223,9 @@ __pycache__/
 * **(b) Duración en Docker Swarm** ($12\text{ réplicas}$, `--update-parallelism 3`, $20\text{ s}$/lote, `--update-delay 15s`):
   Se ejecutan $12 / 3 = 4$ lotes con $3$ esperas entre ellos:
 
-$$\text{Duración total} = (4 \times 20\text{ s}) + (3 \times 15\text{ s}) = 80\text{ s} + 45\text{ s} = \mathbf{125\text{ segundos}} \quad (2\text{ min } 5\text{ s})$$
+$$
+\text{Duración total} = (4 \times 20\text{ s}) + (3 \times 15\text{ s}) = 80\text{ s} + 45\text{ s} = \mathbf{125\text{ segundos}} \quad (2\text{ min } 5\text{ s})
+$$
 
 * **(c) Coexistencia de versiones incompatibles y estrategia *blue-turquoise-green*:**
   Durante los $125\text{ s}$ de actualización coexisten réplicas viejas y nuevas atendiendo peticiones; si cambia el nombre de un campo JSON, los clientes recibirán respuestas incompatibles según la réplica que les toque. Un despliegue *blue-turquoise-green* (Grubor, Cap. 7) lo resuelve introduciendo una versión intermedia (*turquoise*) que expone tanto el campo antiguo como el nuevo hasta actualizar a todos los clientes, antes de pasar a la versión final (*green*).
@@ -304,20 +316,24 @@ docker run -d \
 
 ### Ejercicio 3.1. Punto de equilibrio: FaaS frente a una máquina virtual
 
-* **(a) Configuración base** ($m = 0.5\text{ GB} = 512\text{ MB}$, $t = 0.2\text{ s} = 200\text{ ms}$, consumo $= 0.5 \times 0.2 = 0.1\text{ GB}\cdot\text{s}$ por invocación; tarifa de cómputo estándar $= \frac{\$0.00005}{3} = \frac{1}{60{,}000} \approx \$0.0000166667\text{ USD/(GB}\cdot\text{s)}$):
-  * Costo por invocación: $\frac{\$0.20}{10^6} + \left(0.1 \times \frac{1}{60{,}000}\right) = \$0.0000002 + \$0.00000166667 = \mathbf{\$0.00000186667\text{ USD}}$.
-  * Punto de equilibrio frente a la VM de $\$70\text{/mes}$:
+* **(a) Configuración base** ($m = 0.5\text{ GB} = 512\text{ MB}$, $t = 0.2\text{ s} = 200\text{ ms}$, consumo $= 0.5 \times 0.2 = 0.1\text{ GB}\cdot\text{s}$ por invocación; tarifa de cómputo estándar $= \frac{0.00005}{3} = \frac{1}{60{,}000} \approx 0.0000166667\text{ USD/(GB}\cdot\text{s)}$):
+  * Costo por invocación: $\frac{0.20}{10^6} + \left(0.1 \times \frac{1}{60{,}000}\right) = 0.0000002 + 0.00000166667 = \mathbf{0.00000186667\text{ USD}}$.
+  * Punto de equilibrio frente a la VM de $70\text{ USD/mes}$:
 
-$$N = \frac{70}{0.0000018666\overline{6}} = \mathbf{37{,}500{,}000\text{ invocaciones/mes}}$$
+$$
+N = \frac{70}{0.0000018666\overline{6}} = \mathbf{37{,}500{,}000\text{ invocaciones/mes}}
+$$
 
   *(Nota: usando la constante truncada a 10 decimales `0.0000166667`, $N = 37{,}499{,}933$ invocaciones).*
   * En peticiones por segundo promedio ($30\text{ días} = 2{,}592{,}000\text{ s}$): $\frac{37{,}500{,}000}{2{,}592{,}000} = \mathbf{14.47\text{ peticiones/s}}$.
 
 * **(b) Con $m = 1.0\text{ GB}$ y $t = 0.11\text{ s}$** ($\text{consumo} = 0.11\text{ GB}\cdot\text{s}$ por invocación):
-  * Nuevo costo por invocación: $\$0.0000002 + \left(0.11 \times \frac{1}{60{,}000}\right) = \mathbf{\$0.0000020333\overline{3}\text{ USD}}$.
+  * Nuevo costo por invocación: $0.0000002 + \left(0.11 \times \frac{1}{60{,}000}\right) = \mathbf{0.0000020333\overline{3}\text{ USD}}$.
   * Nuevo punto de equilibrio:
 
-$$N = \frac{70}{0.0000020333\overline{3}} = \mathbf{34{,}426{,}230\text{ invocaciones/mes}} \quad (\mathbf{13.28\text{ req/s}})$$
+$$
+N = \frac{70}{0.0000020333\overline{3}} = \mathbf{34{,}426{,}230\text{ invocaciones/mes}} \quad (\mathbf{13.28\text{ req/s}})
+$$
 
   *(O $34{,}426{,}167$ invocaciones con `0.0000166667`).* Sí cambia (baja **$\approx 8.20\%$**), pero aun así convendría subir la memoria si reducir la latencia casi a la mitad (de $200\text{ ms}$ a $110\text{ ms}$) es prioritario para el SLA del usuario.
 
@@ -329,11 +345,15 @@ $$N = \frac{70}{0.0000020333\overline{3}} = \mathbf{34{,}426{,}230\text{ invocac
 
 * **(a) Ley de Little ($L = \lambda \times W$):**
 
-$$L = 300\text{ req/s} \times 0.25\text{ s} = \mathbf{75\text{ ejecuciones concurrentes necesarias}}$$
+$$
+L = 300\text{ req/s} \times 0.25\text{ s} = \mathbf{75\text{ ejecuciones concurrentes necesarias}}
+$$
 
 Con el límite actual de $50$ ejecuciones concurrentes, el proveedor aplicará *throttling* (errores `HTTP 429 Too Many Requests`) a un tercio del tráfico ($25/75 = 33.3\%$). El rendimiento máximo sostenible con límite de $50$ es:
 
-$$\lambda_{\max} = \frac{50}{0.25\text{ s}} = \mathbf{200\text{ peticiones/s}}$$
+$$
+\lambda_{\max} = \frac{50}{0.25\text{ s}} = \mathbf{200\text{ peticiones/s}}
+$$
 
 * **(b) Latencia promedio frente a percentil $99$ ($p99$):**
   Latencia en caliente $= 80\text{ ms}$; latencia con arranque en frío $= 80 + 900 = 980\text{ ms}$.
@@ -398,7 +418,7 @@ cursor.execute("INSERT INTO fotos (nombre) VALUES (%s)", (evento['nombre'],))
   * **Tiempo de entrega de cambios (*Lead Time*):** Ordenando los $10$ tiempos `[1, 2, 3, 3, 4, 5, 6, 8, 26, 30]` h:
     * *Media:* $\frac{88}{10} = \mathbf{8.8\text{ horas}}$.
     * *Mediana:* $\frac{4 + 5}{2} = \mathbf{4.5\text{ horas}}$. Conviene reportar la **mediana** porque los dos valores extremos ($26\text{ h}$ y $30\text{ h}$) sesgan el promedio hacia arriba.
-  * **Tasa de fallas de cambios (CFR):** $\frac{3\text{ despliegues fallidos (\#2, \#6 y \#10)}}{10\text{ totales}} = \mathbf{30\%}$.
+  * **Tasa de fallas de cambios (CFR):** $\frac{3\text{ despliegues fallidos (núm. 2, 6 y 10)}}{10\text{ totales}} = \mathbf{30\%}$.
   * **Tiempo medio de restauración (MTTR):** $\frac{40 + 120 + 20}{3} = \frac{180}{3} = \mathbf{60\text{ minutos}}$ ($1\text{ hora}$).
 
 * **(b) Diagnóstico de lotes grandes:**
@@ -539,7 +559,9 @@ class LibrosViewModel : ViewModel() {
 * **(b) *Full jitter* y problema de estampida (*thundering herd*):**
   Con *full jitter* cada espera es una variable uniforme en $[0, \text{espera}_k]$, cuya media es la mitad del máximo ($E[U(0, M)] = M/2$):
 
-$$\text{Espera total esperada} = \frac{6.2\text{ s}}{2} = \mathbf{3.1\text{ segundos}}$$
+$$
+\text{Espera total esperada} = \frac{6.2\text{ s}}{2} = \mathbf{3.1\text{ segundos}}
+$$
 
 El *jitter* evita la estampida (*thundering herd*): sin *jitter*, las $10{,}000$ apps reintentarían exactamente al mismo milisegundo ($0.2\text{ s}$, $0.6\text{ s}$, $1.4\text{ s}$...), tumbando de nuevo al servidor al recuperarse.
 
