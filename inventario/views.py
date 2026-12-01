@@ -11,8 +11,10 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import DatabaseError
 from django.db.models import Count, F, ProtectedError, Q, Sum
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_GET
 
 from ventas.models import Venta
 
@@ -269,3 +271,51 @@ def computadora_list(request):
         'inventario/computadora_list.html', 'computadoras',
         "Especificaciones de Computadora Armada registradas correctamente.", 'computadora_list',
     )
+
+
+@require_GET
+def api_productos(request):
+    """Endpoint ligero de solo lectura que expone el catálogo activo y métricas en JSON.
+
+    Sirve para consultar el inventario de la tienda desde herramientas externas,
+    pruebas automatizadas o integraciones sin exponer costos internos ni requerir
+    pantallas HTML.
+    """
+    productos_qs = _productos_activos()
+    resumen = productos_qs.aggregate(
+        total_productos=Count('pk'),
+        disponibles=Count('pk', filter=DISPONIBLE),
+        stock_bajo=Count('pk', filter=STOCK_BAJO),
+        agotados=Count('pk', filter=AGOTADO),
+    )
+    productos = [
+        {
+            'id': p.id,
+            'sku': p.sku,
+            'nombre': p.nombre,
+            'marca': p.marca.nombre,
+            'categoria': p.categoria.nombre,
+            'precio_venta': float(p.precio_venta),
+            'stock': p.stock,
+            'stock_minimo': p.stock_minimo,
+            'estado_stock': p.estado_stock,
+            'es_computadora_armada': p.es_computadora_armada,
+        }
+        for p in productos_qs
+    ]
+    return JsonResponse(
+        {'resumen': resumen, 'productos': productos},
+        json_dumps_params={'ensure_ascii': False},
+    )
+
+
+@require_GET
+def api_estado(request):
+    """Endpoint de diagnóstico rápido (healthcheck) que confirma conexión a la base de datos."""
+    total_activos = Producto.objects.filter(activo=True).count()
+    return JsonResponse({
+        'status': 'ok',
+        'servicio': 'pc_store',
+        'base_de_datos': 'conectada',
+        'productos_activos': total_activos,
+    })

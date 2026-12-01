@@ -9,7 +9,7 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
-from inventario.views import dashboard_view
+from inventario.views import api_estado, api_productos, dashboard_view
 
 # Títulos que se ven en el panel de administración (/admin/).
 admin.site.site_header = "Administración de Inventario y Ventas - TechCore"
@@ -24,6 +24,8 @@ urlpatterns = [
     path('dashboard/', dashboard_view, name='dashboard'),  # Tablero principal (otra dirección)
     path('inventario/', include('inventario.urls')),       # Todo lo del inventario
     path('ventas/', include('ventas.urls')),               # Todo lo de ventas y la caja
+    path('api/productos/', api_productos, name='api_productos'),  # API JSON del catálogo
+    path('api/estado/', api_estado, name='api_estado'),           # API JSON de estado del sistema
 ]
 
 # Mientras se desarrolla, Django entrega directamente las imágenes de productos y los estilos.

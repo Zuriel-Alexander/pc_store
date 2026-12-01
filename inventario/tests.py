@@ -124,3 +124,28 @@ class InventarioViewsTests(TestCase):
             'categoria': self.ok.categoria_id, 'precio_venta': '10', 'stock': '1',
         })
         self.assertEqual(Producto.objects.filter(sku='A').count(), 1)
+
+    def test_api_productos_json(self):
+        """Comprueba que /api/productos/ responda HTTP 200 y devuelva solo productos activos en JSON."""
+        Producto.objects.create(
+            sku="INACTIVO", nombre="Oculto", marca=self.ok.marca, categoria=self.ok.categoria,
+            precio_venta=Decimal("50.00"), stock=3, activo=False,
+        )
+        cliente_publico = self.client_class()
+        resp = cliente_publico.get(reverse('api_productos'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn('application/json', resp['Content-Type'])
+
+        data = resp.json()
+        self.assertEqual(data['resumen'], {
+            'total_productos': 3,
+            'disponibles': 1,
+            'stock_bajo': 1,
+            'agotados': 1,
+        })
+        self.assertEqual(len(data['productos']), 3)
+        skus = {p['sku'] for p in data['productos']}
+        self.assertEqual(skus, {'A', 'B', 'C'})
+        for item in data['productos']:
+            for clave in ('sku', 'nombre', 'marca', 'categoria', 'precio_venta', 'stock', 'estado_stock'):
+                self.assertIn(clave, item)
