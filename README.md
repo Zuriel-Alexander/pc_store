@@ -90,8 +90,7 @@ docker compose up -d
 * **Número de cuenta:** `1913151`
 * **Prefijo oficial de entregables:** `SHZA_1913151_`
 
-> Espacio reservado para el índice y checklist de entregables finales de la asignatura:
->
-> * [ ] `SHZA_1913151_Reporte_Tecnico.pdf` — Reporte técnico y manual de despliegue
-> * [ ] `SHZA_1913151_Evidencias.pdf` — Evidencias de ejecución, contenedores y pruebas
-> * [ ] `SHZA_1913151_Presentacion.pdf` — Presentación ejecutiva del proyecto
+### Documentos finales en este repositorio
+
+* **[`SHZA_1913151_reporte.md`](SHZA_1913151_reporte.md)** — Reporte técnico final, diagrama de arquitectura Mermaid, modelo cloud (NIST SP 800-145), resumen de las 20 pruebas/CI, manual de despliegue y declaración de terceros.
+* **[`SHZA_1913151_guia.md`](SHZA_1913151_guia.md)** — Guía de estudio y 30 ejercicios resueltos y auditados (Unidades 1–6) con evidencias de ejecución.
