@@ -13,3 +13,7 @@ staticfiles/
 media/
 .vscode/
 .idea/
+.ruff_cache/
+*.log
+.DS_Store
+Thumbs.db

@@ -17,7 +17,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data   # Carpeta permanente: los datos NO se pierden al apagar Docker
     healthcheck:                   # Prueba periódica para saber si la base de datos ya está lista
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-pcstore_user} -d $${POSTGRES_DB:-pcstore_db}"]
       interval: 5s
       timeout: 5s
       retries: 5
