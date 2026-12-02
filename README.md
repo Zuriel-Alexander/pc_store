@@ -1,13 +1,13 @@
-# TechCore (`pc_store`): Sistema Web de Inventario y Punto de Venta
+# TechCore (pc_store) - Sistema de Inventario y Punto de Venta
 
 [![Pruebas Automáticas Django y PostgreSQL](https://github.com/Zuriel-Alexander/pc_store/actions/workflows/ci.yml/badge.svg)](https://github.com/Zuriel-Alexander/pc_store/actions/workflows/ci.yml)
 
-Aplicación web para administrar inventario de componentes de PC, equipos armados y ventas en mostrador (POS), desarrollada con **Python 3.11**, **Django 5.x**, **PostgreSQL 15**, **Gunicorn**, **WhiteNoise**, **Bootstrap 5.3** y **Docker Compose**.
+Sistema web para el control de inventario de componentes de PC, registro de equipos armados y ventas en mostrador (POS). Está desarrollado con Python 3.11, Django 5.x, PostgreSQL 15, Gunicorn, WhiteNoise, Bootstrap 5.3 y Docker Compose para facilitar su despliegue local en contenedores.
 
 * **Institución:** Facultad de Ingeniería, Universidad Autónoma del Estado de México (UAEMéx)
 * **Materia:** Tecnologías Computacionales I (`LINC49`)
 * **Profesor:** Dr. J. Servin
-* **Alumno:** Zuriel Alexander Sánchez Hinojosa (Cuenta `1913151`)
+* **Alumno:** Zuriel Alexander Sánchez Hinojosa - 1913151
 
 ---
 
