@@ -1,11 +1,11 @@
-# Reporte Técnico Final y Manual de Despliegue — Sistema de Gestión de Inventario y Punto de Venta (`pc_store` / TechCore)
+# Reporte Técnico Final y Manual de Despliegue: Sistema de Inventario y Punto de Venta (`pc_store` / TechCore)
 
-[![CI - Django & PostgreSQL Tests](https://github.com/Zuriel-Alexander/pc_store/actions/workflows/ci.yml/badge.svg)](https://github.com/Zuriel-Alexander/pc_store/actions/workflows/ci.yml)
+[![Pruebas Automáticas Django y PostgreSQL](https://github.com/Zuriel-Alexander/pc_store/actions/workflows/ci.yml/badge.svg)](https://github.com/Zuriel-Alexander/pc_store/actions/workflows/ci.yml)
 
 * **Institución:** Facultad de Ingeniería, Universidad Autónoma del Estado de México (UAEMéx)
 * **Licenciatura:** Ingeniería en Computación
 * **Materia:** Tecnologías Computacionales I (`LINC49`)
-* **Catedrático:** Dr. J. Servín
+* **Profesor:** Dr. J. Servín
 * **Alumno:** Zuriel Alexander Sánchez Hinojosa
 * **Número de Cuenta:** `1913151`
 * **Repositorio Oficial (GitHub):** [https://github.com/Zuriel-Alexander/pc_store](https://github.com/Zuriel-Alexander/pc_store)
@@ -30,83 +30,83 @@
 
 ## 1. Especificaciones del Proyecto
 
-El proyecto **Sistema de Gestión de Inventario y Punto de Venta (`pc_store` / TechCore)** es una aplicación web transaccional de arquitectura modular diseñada para resolver la problemática operativa de las tiendas especializadas en hardware de cómputo y ensamblaje de equipos. En este giro comercial, llevar el control de existencias en hojas de cálculo o sistemas desconectados del mostrador provoca discrepancias críticas: sobreventa de componentes agotados, pérdida de trazabilidad sobre las piezas que integran una computadora preensamblada y alteración involuntaria de los importes históricos cuando los precios de catálogo cambian.
+**`pc_store` (TechCore)** es una aplicación web pensada para resolver un problema común en tiendas de hardware y armado de computadoras: cuando el inventario se lleva en hojas de cálculo aparte del mostrador, es muy fácil vender piezas que ya se acabaron, perder la lista de componentes que lleva cada equipo ensamblado o que cambien los precios viejos de un ticket si sube el precio del catálogo.
 
-Para solucionar lo anterior, **PC Store** centraliza en una sola plataforma dos dominios de negocio estrechamente coordinados: el **control de inventario de hardware** (`inventario`) y el **procesamiento de ventas en mostrador (POS)** (`ventas`), complementados con endpoints de consulta en JSON para interoperabilidad y monitoreo (`/api/productos/` y `/api/estado/`). El sistema permite catalogar componentes individuales (procesadores, tarjetas gráficas, memorias RAM, unidades SSD/NVMe, fuentes de poder, tarjetas madre y gabinetes) mediante códigos **SKU únicos**, así como asociar fichas técnicas completas a **computadoras armadas** a través de una relación uno a uno.
+Para evitar esto, el proyecto reúne en un solo sistema el **inventario de componentes** (`inventario`) y el **Punto de Venta en mostrador (POS)** (`ventas`), además de dos rutas en JSON (`/api/productos/` y `/api/estado/`) para consultar el catálogo o verificar que el servicio está en línea. Permite registrar piezas sueltas (procesadores, tarjetas gráficas, RAM, SSD/NVMe, fuentes de poder, tarjetas madre y gabinetes) con su código **SKU único**, así como asociar fichas técnicas completas a **computadoras armadas** mediante una relación uno a uno.
 
-El núcleo técnico del sistema radica en su **motor de cobro atómico** (`ventas/services.py`). Cada vez que un operador confirma una venta en la terminal POS o desde el módulo de venta rápida, el sistema abre una **transacción atómica** (`transaction.atomic()`) y aplica un bloqueo a nivel de fila en la base de datos (`SELECT ... FOR UPDATE`) sobre los productos solicitados. Esto garantiza tres propiedades fundamentales:
+La parte más importante del sistema es su **módulo de cobro atómico** (`ventas/services.py`). Cuando se confirma una venta desde el POS o desde la venta rápida del tablero, Django abre una **transacción atómica** (`transaction.atomic()`) y bloquea las filas de los productos involucrados (`SELECT ... FOR UPDATE`). Esto asegura tres cosas en la operación diaria:
 
-* **Consistencia absoluta del stock:** Antes de descontar cualquier unidad, el servidor verifica las existencias reales en bodega. Si un solo artículo del carrito no cuenta con stock suficiente, la transacción completa se cancela (*rollback*) sin afectar ningún registro ni generar cobros parciales.
-* **Control de concurrencia sin sobreventas:** Al bloquear temporalmente las filas de los productos involucrados en orden ascendente de clave primaria (`order_by('pk')`), dos cajeros que intenten vender la última unidad del mismo componente al mismo tiempo nunca podrán duplicar la salida de mercancía ni provocar interbloqueos (*deadlocks*).
-* **Protección del historial contable:** Cada línea de venta (`DetalleVenta`) congela el precio unitario vigente al instante de la operación y establece una restricción `ON DELETE PROTECT` en la base de datos. Si un administrador intenta eliminar un producto que ya tiene ventas registradas, el sistema impide el borrado físico y aplica automáticamente una **baja lógica** (`activo = False`), preservando intactos los recibos anteriores.
+* **Stock consistente:** Antes de descontar existencias, el servidor revisa el inventario real en base de datos. Si un solo producto del carrito no alcanza, toda la venta se cancela (*rollback*) sin cobrar ni descontar nada a medias.
+* **Sin sobreventas por concurrencia:** Al bloquear las filas ordenadas por clave primaria (`order_by('pk')`), si dos cajeros intentan vender la última unidad del mismo componente al mismo tiempo, uno espera al otro y nunca se venden piezas inexistentes ni se traba la base de datos (*deadlocks*).
+* **Historial de ventas protegido:** Cada renglón (`DetalleVenta`) guarda una copia del precio unitario del día de la venta y usa `ON DELETE PROTECT`. Si alguien intenta borrar un producto que ya aparece en ventas anteriores, la base de datos lo impide y la vista lo marca como inactivo (`activo = False`) para que los tickets pasados sigan completos.
 
 ---
 
 ## 2. Tecnologías Utilizadas (Descripción Técnica)
 
-La arquitectura del sistema se construyó seleccionando herramientas estándar de la industria que aseguran mantenibilidad, seguridad transaccional y portabilidad entre entornos de desarrollo, pruebas continuas y producción:
+Para construir el proyecto se eligieron herramientas estándar que facilitan el mantenimiento, cuidan la integridad de los cobros y permiten correr el sistema igual en cualquier equipo:
 
-* **Python 3.11 & Django 5.x (Backend):** Implementa el patrón arquitectónico **MVT (Modelo - Vista - Template)** complementado con una capa de servicios transaccionales (`ventas/services.py`) y endpoints JSON ligeros mediante `JsonResponse` nativo de Django (`/api/productos/` y `/api/estado/`). El **ORM de Django** abstrae las consultas relacionales complejas, optimizando la carga con `select_related`, `prefetch_related`, agregaciones condicionales (`aggregate`) y operaciones masivas (`bulk_update` y `bulk_create`). Además, provee de forma nativa autenticación de sesiones, control de acceso por decoradores (`@login_required`) y protección contra ataques CSRF e inyección SQL.
-* **PostgreSQL 15 Alpine (Base de Datos Relacional):** Motor de base de datos empresarial elegido por su cumplimiento estricto del estándar **ACID** y su soporte real de bloqueo a nivel de fila (*Row-Level Locking*). A diferencia de motores basados en archivos (como SQLite, conservado únicamente como respaldo local para pruebas rápidas sin PostgreSQL), PostgreSQL permite ejecutar `select_for_update()` de manera segura ante transacciones concurrentes en el Punto de Venta y hacer cumplir llaves foráneas restrictivas (`ON DELETE PROTECT` y `ON DELETE SET NULL`).
-* **Docker & Docker Compose (`compose.yaml`):** Aísla la aplicación y sus dependencias en dos contenedores interconectados: `techcore_web` (Python 3.11 + Gunicorn) y `techcore_db` (PostgreSQL 15 Alpine). Mediante `compose.yaml` se orquestan redes internas tipo *Bridge*, pruebas de salud (*healthchecks* con `pg_isready` y valores por defecto seguros) y tres volúmenes persistentes (`postgres_data`, `static_volume` y `media_volume`), garantizando que el proyecto se despliegue de forma idéntica en Windows, Linux y macOS con un solo comando.
-* **Gunicorn + WSGI + WhiteNoise (`config/wsgi.py`):** Servidor HTTP WSGI de producción encargado de recibir peticiones concurrentes mediante múltiples *workers* en el puerto `8000` y traducirlas a llamadas Python hacia Django, apoyado por **WhiteNoise** (`whitenoise.middleware.WhiteNoiseMiddleware`) para servir directamente los archivos estáticos (`static/css/styles.css` recolectados en `staticfiles/`) incluso cuando `DJANGO_DEBUG=False`.
-* **HTML5, CSS3 & Bootstrap 5.3 (Frontend SSR):** Construye una interfaz de usuario responsiva de estética oscura (*TechCore Command Center*) renderizada del lado del servidor. Utiliza plantillas modulares con herencia (`base.html`), tarjetas de indicadores clave (KPIs), tablas dinámicas, insignias semánticas de disponibilidad (verde para disponible, ámbar para stock bajo y rojo para agotado) y ventanas modales interactivas.
-* **Bash — `entrypoint.sh` (Automatización de Despliegue):** Script POSIX con saltos de línea Unix (`LF`), protegido por `.gitattributes` (`*.sh text eol=lf`) y permisos de ejecución (`100755`) registrados en Git. Al arrancar el contenedor `techcore_web`, verifica mediante `netcat` (`nc -z`) que PostgreSQL acepte conexiones, aplica las migraciones (`migrate --noinput`), recolecta los archivos estáticos (`collectstatic --noinput`), ejecuta el comando idempotente `seed_data` (creación del usuario administrador y catálogo inicial sin duplicar registros) e inicia Gunicorn.
-* **GitHub Actions (CI/CD):** Workflow automatizado en `.github/workflows/ci.yml` que valida cada `push` y `pull_request` sobre `main` ejecutando verificaciones del sistema y las **20 pruebas unitarias** contra un contenedor real de `postgres:15-alpine`.
+* **Python 3.11 y Django 5.x (Backend):** Usa el patrón **MVT (Modelo - Vista - Template)** junto con una capa de servicios en `ventas/services.py` para las ventas y respuestas JSON con `JsonResponse` en `/api/productos/` y `/api/estado/`. El **ORM de Django** optimiza las consultas usando `select_related`, `prefetch_related`, `aggregate` y operaciones en lote (`bulk_update` y `bulk_create`), además de encargarse de sesiones, permisos con `@login_required` y protección contra CSRF e inyección SQL.
+* **PostgreSQL 15 Alpine (Base de Datos):** Se eligió porque cumple **ACID** y soporta bloqueo real por fila (`select_for_update()`) cuando hay ventas simultáneas, además de aplicar llaves foráneas restrictivas (`ON DELETE PROTECT` y `ON DELETE SET NULL`). SQLite se conserva solo como respaldo local automático para pruebas rápidas cuando no se configuran variables de Postgres.
+* **Docker y Docker Compose (`compose.yaml`):** Separa el sistema en dos contenedores conectados en red interna (*Bridge*): `techcore_web` (Python 3.11 + Gunicorn) y `techcore_db` (PostgreSQL 15 Alpine). Incluye un *healthcheck* con `pg_isready` (con valores por defecto seguros si no se editan los de `.env.example`) y tres volúmenes persistentes (`postgres_data`, `static_volume` y `media_volume`) para no perder datos al reiniciar.
+* **Gunicorn + WSGI + WhiteNoise (`config/wsgi.py`):** Servidor WSGI para atender múltiples peticiones simultáneas en el puerto `8000`, acompañado de **WhiteNoise** (`whitenoise.middleware.WhiteNoiseMiddleware`) para que `static/css/styles.css` (recolectado en `staticfiles/`) siga cargando correctamente aun con `DJANGO_DEBUG=False`.
+* **HTML5, CSS3 y Bootstrap 5.3 (Frontend SSR):** Plantillas HTML con herencia a partir de `base.html`, diseño oscuro (*TechCore Command Center*), tarjetas de métricas (KPIs), tablas con filtros, insignias de estado de stock (verde, ámbar y rojo) y modales de registro rápido.
+* **Bash (`entrypoint.sh`):** Script de arranque en formato Unix (`LF`), asegurado con `.gitattributes` (`*.sh text eol=lf`) y permiso ejecutable (`100755`) en Git. Espera a que PostgreSQL responda con `nc -z`, corre `migrate --noinput`, ejecuta `collectstatic --noinput`, carga datos iniciales sin duplicarlos con `seed_data` e inicia Gunicorn.
+* **GitHub Actions (CI/CD):** Flujo automatizado en `.github/workflows/ci.yml` que, en cada `push` o `pull_request` a `main`, levanta un servicio `postgres:15-alpine`, verifica migraciones y corre las **20 pruebas unitarias**.
 
 ---
 
 ## 3. Flujo Operativo del Sistema
 
-A continuación se documenta la secuencia operativa completa de la aplicación, desde la puesta en marcha de la infraestructura en contenedores hasta el registro transaccional de una venta y su verificación en la base de datos.
+En esta sección se muestra el recorrido completo de la aplicación, desde el arranque de los contenedores hasta el registro de una venta en PostgreSQL.
 
 ### 3.1 Despliegue del entorno con Docker
 
 ![Figura 1. Despliegue de contenedores techcore_db y techcore_web mediante Docker Compose](docs/img/reporte/fig01_despliegue_docker.png)
 *Figura 1. Evidencia visual: Despliegue de contenedores `techcore_db` y `techcore_web` mediante Docker Compose.*
 
-El flujo inicia en la terminal del sistema operativo ejecutando `docker compose up --build` (leyendo la definición de servicios desde `compose.yaml`). Docker construye la imagen del servidor web a partir del `Dockerfile`, descarga la imagen oficial de **PostgreSQL 15 Alpine** e inicializa los volúmenes persistentes. Una vez que el *healthcheck* confirma que la base de datos está saludable, el script `entrypoint.sh` aplica automáticamente las migraciones, recolecta estáticos, carga el catálogo inicial de demostración (`seed_data`) y expone el servicio web en el puerto `8000`.
+El flujo inicia en la terminal ejecutando `docker compose up --build` (usando la definición de servicios en `compose.yaml`). Docker construye la imagen web desde el `Dockerfile`, descarga PostgreSQL 15 Alpine y crea los volúmenes persistentes. Cuando el *healthcheck* confirma que la base de datos está lista, `entrypoint.sh` aplica las migraciones, reúne los archivos estáticos, carga los datos iniciales (`seed_data`) y levanta el servicio en el puerto `8000`.
 
 ### 3.2 Interfaz Principal (Dashboard)
 
 ![Figura 2. Panel de control principal (Dashboard) con métricas en tiempo real y catálogo visual](docs/img/reporte/fig02_dashboard.png)
 *Figura 2. Evidencia visual: Panel de control principal (Dashboard) con métricas en tiempo real y catálogo visual.*
 
-Tras autenticarse en `/login/`, el operador accede al **Dashboard** principal. En la parte superior se presentan cuatro tarjetas de indicadores clave calculadas mediante consultas agregadas en tiempo real: **Total de Componentes**, **Stock Óptimo**, **Alertas de Stock Bajo** (productos cuyas existencias son menores o iguales a su `stock_minimo`) e **Ingresos por Ventas** con el conteo de operaciones del día. Debajo se integran el módulo de **Venta Rápida de Mostrador**, la cuadrícula visual de tarjetas de hardware y el panel lateral con las transacciones más recientes.
+Después de iniciar sesión en `/login/`, se abre el Dashboard principal. Arriba aparecen cuatro tarjetas de métricas calculadas en tiempo real: Total de Componentes, Stock Óptimo, Alertas de Stock Bajo (productos con existencias menores o iguales a su `stock_minimo`) e Ingresos por Ventas junto con el número de ventas del día. Debajo están la Venta Rápida de Mostrador, las tarjetas de hardware y la lista de ventas recientes.
 
 ### 3.3 Gestión de Inventario y Catálogo
 
 ![Figura 3. Vista tabular del inventario con filtros combinados y semáforo de existencias](docs/img/reporte/fig03_inventario_catalogo.png)
 *Figura 3. Evidencia visual: Vista tabular del inventario con filtros combinados y semáforo de existencias.*
 
-En el módulo de **Inventario de Componentes** (`/inventario/productos/`) se administra el catálogo completo en formato tabular. La vista incorpora una barra de búsqueda multicriterio (por nombre, código SKU o descripción) combinable con filtros por **Categoría**, **Marca**, **Estado de disponibilidad** (`Disponible`, `Stock bajo` o `Agotado`) y ordenamiento por precio o existencias. Asimismo, el módulo de **PCs Armadas** (`/inventario/computadoras/`) permite consultar el desglose técnico de cada equipo (CPU, GPU, RAM, almacenamiento, tarjeta madre, fuente y gabinete).
+En **Inventario de Componentes** (`/inventario/productos/`) se muestra el catálogo completo en tabla. Tiene una barra de búsqueda (por nombre, SKU o descripción) junto con filtros por categoría, marca, estado de disponibilidad (`Disponible`, `Stock bajo` o `Agotado`) y orden por precio o existencias. Además, el módulo de **PCs Armadas** (`/inventario/computadoras/`) muestra el desglose técnico de cada equipo (CPU, GPU, RAM, almacenamiento, tarjeta madre, fuente y gabinete).
 
 ### 3.4 Registro de Nuevos Componentes
 
 ![Figura 4. Formulario de alta de productos y ventana modal de registro rápido](docs/img/reporte/fig04_registro_producto.png)
 *Figura 4. Evidencia visual: Formulario de alta de productos y ventana modal de registro rápido.*
 
-El sistema ofrece dos vías para incorporar mercancía a la bodega: el **formulario completo** (`/inventario/productos/nuevo/`), donde se capturan SKU, nombre comercial, marca, categoría, descripción, precio de compra, precio de venta, stock inicial, stock mínimo e imagen; y el **modal de Registro Rápido** integrado en el Dashboard (`/inventario/productos/rapido/`, vista `producto_quick_create`), que agiliza el alta en mostrador validando que el código SKU no esté duplicado y estimando automáticamente el costo de compra al $75\%$ del precio de venta.
+Para dar de alta mercancía hay dos opciones: el formulario completo (`/inventario/productos/nuevo/`), donde se capturan SKU, nombre, marca, categoría, descripción, precio de compra, precio de venta, stock inicial, stock mínimo e imagen; y el modal de registro rápido en el Dashboard (`/inventario/productos/rapido/`, vista `producto_quick_create`), que valida que el SKU no esté repetido y calcula el precio de compra como el $75\%$ del precio de venta.
 
 ### 3.5 Transacción en el Punto de Venta (POS)
 
 ![Figura 5. Terminal de Punto de Venta (POS) con carrito en sesión y cálculo de subtotales](docs/img/reporte/fig05_punto_venta_pos.png)
 *Figura 5. Evidencia visual: Terminal de Punto de Venta (POS) con carrito en sesión y cálculo de subtotales.*
 
-En la **Terminal POS** (`/ventas/`), el cajero selecciona los componentes o computadoras armadas y define la cantidad solicitada por el cliente. Al agregar cada artículo, el sistema valida inmediatamente que la cantidad acumulada en el carrito de sesión (`pos_carrito`) no supere las existencias disponibles en bodega, calculando los subtotales por línea y el **Total a Pagar**. Al pulsar **Confirmar Venta**, se invoca el servicio `procesar_venta()`, el cual bloquea los registros en PostgreSQL, descuenta las unidades de forma atómica, vacía el carrito y emite el comprobante con folio único.
+En la Terminal POS (`/ventas/`), el cajero selecciona los componentes o equipos y captura la cantidad que lleva el cliente. Al agregar cada producto, el sistema revisa que la cantidad acumulada en el carrito de sesión (`pos_carrito`) no pase de las existencias en bodega y calcula los subtotales y el Total a Pagar. Al pulsar **Confirmar Venta**, llama a `procesar_venta()`, que bloquea las filas en PostgreSQL, descuenta el stock de forma atómica, vacía el carrito y genera el ticket con folio único.
 
 ### 3.6 Historial y Registro en Base de Datos
 
 ![Figura 6. Libro de ventas histórico, recibo detallado y persistencia en PostgreSQL](docs/img/reporte/fig06_historial_ventas.png)
 *Figura 6. Evidencia visual: Libro de ventas histórico, recibo detallado y persistencia en PostgreSQL.*
 
-Finalmente, toda transacción confirmada queda registrada de forma permanente en PostgreSQL y puede consultarse en el **Historial de Ventas** (`/ventas/historial/`), en la vista de **Recibo Detallado** (`/ventas/<id>/`) y en el **Panel Maestro de Django Admin** (`/admin/`). Cada ticket conserva el folio formateado, la fecha y hora exacta, el vendedor responsable, la nota del cliente, el desglose de productos con su precio unitario congelado y el importe total, garantizando trazabilidad completa para auditoría.
+Cada venta confirmada queda guardada en PostgreSQL y se puede consultar en el **Historial de Ventas** (`/ventas/historial/`), en el **Recibo Detallado** (`/ventas/<id>/`) y en el panel de **Django Admin** (`/admin/`). Cada ticket conserva folio, fecha y hora, vendedor, nota del cliente, detalle de productos con precio unitario congelado e importe total.
 
 ---
 
 ## 4. Arquitectura Técnica, Diagrama y Recorrido de una Petición
 
-`pc_store` combina **Renderizado del Lado del Servidor (SSR)** para toda su interfaz web operativa con **endpoints de API REST ligeros en formato JSON** (`/api/productos/` y `/api/estado/`) implementados mediante `JsonResponse` nativo de Django (`inventario/views.py`). Para la interfaz humana, el servidor procesa las reglas de negocio, consulta PostgreSQL y entrega páginas HTML completas basadas en herencia de plantillas (`base.html`), sin requerir un frontend SPA separado; paralelamente, los clientes HTTP o pruebas automatizadas pueden consultar el inventario activo y la salud del servicio en JSON.
+`pc_store` usa **Renderizado del Lado del Servidor (SSR)** para su interfaz web y dos **endpoints de API REST en JSON** (`/api/productos/` y `/api/estado/`) hechos con `JsonResponse` de Django (`inventario/views.py`). Para la interfaz en navegador, el servidor procesa la petición, consulta PostgreSQL y devuelve el HTML completo usando `base.html`, sin necesidad de un frontend SPA aparte; al mismo tiempo, otros clientes o pruebas pueden consultar el inventario activo y el estado del servicio en JSON.
 
 ### 4.1 Diagrama de Arquitectura del Sistema
 
@@ -117,7 +117,7 @@ flowchart LR
         ApiClient["Cliente REST / curl (JSON)"]
     end
 
-    subgraph DockerHost["Docker Compose (compose.yaml) — Red Privada Bridge"]
+    subgraph DockerHost["Docker Compose (compose.yaml): Red Privada Bridge"]
         subgraph Web["Contenedor techcore_web (:8000)"]
             Entry["entrypoint.sh (nc -z, migrate, collectstatic, seed_data)"]
             Gunicorn["Gunicorn (WSGI / 3 Workers)"]
@@ -294,7 +294,7 @@ El proyecto cuenta con **20 pruebas unitarias** distribuidas entre ambos dominio
 | **`inventario`** | `InventarioViewsTests` | 8 | Filtros de disponibilidad, búsqueda textual, ordenamiento, métricas agregadas del Dashboard, borrado físico sin ventas, baja lógica con historial (`activo = False`), alta rápida con costo al $75\%$, rechazo de SKU duplicado y **`test_api_productos_json`** (HTTP `200`, `application/json`, exclusión de inactivos y resumen). |
 | **`ventas`** | `VentasLogicTests` | 6 | Descuento atómico de stock, rechazo ante stock insuficiente sin alterar bodega, ventas multilínea, *rollback* completo si falla una línea, rechazo de carrito vacío / cantidad $\le 0$ / producto inexistente, y protección de rutas por `@login_required`. |
 | **`ventas`** | `PuntoVentaFlowTests` | 4 | Validación de stock al agregar al carrito de sesión, flujo completo de compra y vaciado de carrito en POS, venta rápida desde Dashboard y renderizado de historial y recibo detallado. |
-| **Total** | | **20** | **Cobertura integral de modelos, vistas SSR, API JSON, POS atómico e integridad histórica.** |
+| **Total** | | **20** | **Cobertura de modelos, vistas SSR, API JSON, POS atómico e historial protegido.** |
 
 ### 7.3 Pipeline de Integración Continua (`.github/workflows/ci.yml`)
 
@@ -319,14 +319,14 @@ Guía paso a paso para clonar y ejecutar el proyecto desde cero en **Windows, Li
 ### 8.2 Clonación del Repositorio
 
 ```powershell
-# Windows (PowerShell o CMD) — Ir a la carpeta de escritorio antes de clonar
+# Windows (PowerShell o CMD): ir a la carpeta de escritorio antes de clonar
 cd $HOME\Desktop
 git clone https://github.com/Zuriel-Alexander/pc_store.git
 cd pc_store
 ```
 
 ```bash
-# Linux y macOS (Bash / Zsh) — Ir al directorio personal (~) antes de clonar
+# Linux y macOS (Bash / Zsh): ir al directorio personal (~) antes de clonar
 cd ~
 git clone https://github.com/Zuriel-Alexander/pc_store.git
 cd pc_store
@@ -337,7 +337,7 @@ cd pc_store
 
 ### 8.3 Configuración de Variables de Entorno (`.env`) por Sistema Operativo
 
-Cree el archivo `.env` a partir de la plantilla `.env.example` y, si lo desea, ajuste las credenciales de PostgreSQL y de Django:
+Crea el archivo `.env` a partir de la plantilla `.env.example` y, si hace falta, ajusta las credenciales de PostgreSQL y de Django:
 
 ```powershell
 # Windows (CMD / PowerShell)
@@ -374,8 +374,8 @@ El arranque definido en `compose.yaml` y `entrypoint.sh` es completamente autom�
 | :--- | :--- |
 | **Aplicación Web (Login / Dashboard / POS)** | `http://localhost:8000/` |
 | **Panel Administrativo (Django Admin)** | `http://localhost:8000/admin/` |
-| **API JSON — Catálogo y Métricas** | `http://localhost:8000/api/productos/` |
-| **API JSON — Estado del Servicio** | `http://localhost:8000/api/estado/` |
+| **API JSON: Catálogo y Métricas** | `http://localhost:8000/api/productos/` |
+| **API JSON: Estado del Servicio** | `http://localhost:8000/api/estado/` |
 | **Usuario administrador (`seed_data`)** | `admin` |
 | **Contraseña inicial (pruebas)** | `admin123` |
 
@@ -407,7 +407,7 @@ docker compose down
 
 ### 9.1 Declaración de Componentes, Librerías y Herramientas de Terceros
 
-Todo el código de dominio (`inventario/`, `ventas/`, `config/`, plantillas HTML y `entrypoint.sh`) es autoría del alumno para el proyecto `pc_store`, apoyándose exclusivamente en las siguientes herramientas y bibliotecas de código abierto debidamente declaradas:
+Todo el código del proyecto (`inventario/`, `ventas/`, `config/`, plantillas HTML y `entrypoint.sh`) fue desarrollado para `pc_store` usando las siguientes librerías y herramientas de terceros:
 
 | Componente / Herramienta | Versión / Origen | Licencia | Uso en `pc_store` |
 | :--- | :--- | :--- | :--- |
@@ -437,9 +437,9 @@ Todo el código de dominio (`inventario/`, `ventas/`, `config/`, plantillas HTML
 
 ### 10.1 Conclusión Técnica
 
-El proyecto **`pc_store` (TechCore)** logra **seguridad transaccional** al concentrar el cobro en una única función atómica (`procesar_venta()`): las filas involucradas se bloquean con `select_for_update()` en orden de clave primaria, el stock se valida antes de descontarse y cualquier falla revierte toda la operación, evitando sobreventas e inventario negativo aun con cajeros simultáneos. Las llaves foráneas restrictivas (`ON DELETE PROTECT` / `SET NULL`), el congelamiento de precios unitarios en `DetalleVenta` y la baja lógica (`activo = False`) mantienen inalterable el historial de ventas.
+Con **`pc_store` (TechCore)** se resolvió la seguridad de los cobros centralizando toda la lógica de venta en `procesar_venta()`: al bloquear las filas con `select_for_update()` en orden de clave primaria y validar el stock dentro de `transaction.atomic()`, cualquier error revierte toda la operación y evita ventas con existencias negativas, incluso con varios cajeros trabajando al mismo tiempo. Las llaves foráneas con `ON DELETE PROTECT`, el precio congelado en `DetalleVenta` y la baja lógica (`activo = False`) mantienen completo el historial de tickets.
 
-En materia de **portabilidad e integración**, la orquestación mediante `compose.yaml`, `entrypoint.sh` (en formato Unix `LF` y permisos `+x` en Git) y `.env.example` garantiza que el sistema pueda levantarse de forma idéntica en Windows, Linux y macOS con un solo comando (`docker compose up --build`), mientras que la incorporación de los endpoints JSON (`/api/productos/` y `/api/estado/`), la suite de **20 pruebas unitarias** y el pipeline automatizado en **GitHub Actions** (`.github/workflows/ci.yml`) completan un ciclo de ingeniería de software reproducible y verificable de extremo a extremo.
+Del lado de la portabilidad, `compose.yaml`, `entrypoint.sh` (con saltos `LF` y permisos `+x`) y `.env.example` permiten levantar el entorno completo en Windows, Linux o macOS con `docker compose up --build`, con sus estilos estáticos servidos vía WhiteNoise en modo no-debug, endpoints JSON activos (`/api/productos/` y `/api/estado/`), **20 pruebas unitarias** y validación automática en GitHub Actions.
 
 ### 10.2 Glosario Técnico
 

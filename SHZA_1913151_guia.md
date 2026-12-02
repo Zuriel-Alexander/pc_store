@@ -1,6 +1,6 @@
-# Guía de Estudio y Ejercicios Resuelta — Tecnologías Computacionales I (LINC49)
+# Guía de Estudio y Ejercicios Resuelta: Tecnologías Computacionales I (LINC49)
 
-* **Institución:** Universidad Autónoma del Estado de México (UAEMéx) — Facultad de Ingeniería
+* **Institución:** Universidad Autónoma del Estado de México (UAEMéx), Facultad de Ingeniería
 * **Licenciatura:** Ingeniería en Computación (Octavo Periodo, 2026B)
 * **Asignatura:** Tecnologías Computacionales I (`LINC49`)
 * **Profesor:** Dr. J. Servín
@@ -12,12 +12,12 @@
 
 ## Índice de Unidades (30 Ejercicios)
 
-1. [Unidad 1. Cómputo en la Nube](#1-cómputo-en-la-nube) (Ejercicios 1.1 – 1.4)
-2. [Unidad 2. Contenedores y Orquestadores](#2-contenedores-y-orquestadores) (Ejercicios 2.1 – 2.10)
-3. [Unidad 3. Modelo de Cómputo sin Servidor (Serverless)](#3-modelo-de-cómputo-sin-servidor-serverless) (Ejercicios 3.1 – 3.4)
-4. [Unidad 4. Agilidad y DevOps](#4-agilidad-y-devops) (Ejercicios 4.1 – 4.5)
-5. [Unidad 5. Desarrollo para Móviles](#5-desarrollo-para-móviles) (Ejercicios 5.1 – 5.5)
-6. [Unidad 6. Problemas Integradores](#6-problemas-integradores) (Ejercicios 6.1 – 6.2)
+1. [Unidad 1. Cómputo en la Nube](#1-cómputo-en-la-nube) (Ejercicios 1.1 a 1.4)
+2. [Unidad 2. Contenedores y Orquestadores](#2-contenedores-y-orquestadores) (Ejercicios 2.1 a 2.10)
+3. [Unidad 3. Modelo de Cómputo sin Servidor (Serverless)](#3-modelo-de-cómputo-sin-servidor-serverless) (Ejercicios 3.1 a 3.4)
+4. [Unidad 4. Agilidad y DevOps](#4-agilidad-y-devops) (Ejercicios 4.1 a 4.5)
+5. [Unidad 5. Desarrollo para Móviles](#5-desarrollo-para-móviles) (Ejercicios 5.1 a 5.5)
+6. [Unidad 6. Problemas Integradores](#6-problemas-integradores) (Ejercicios 6.1 y 6.2)
 
 ---
 
@@ -151,7 +151,7 @@ __pycache__/
 .env
 ```
 
-![Evidencia Ejercicio 2.1 — Construcción optimizada y pruebas de imagen Docker](docs/img/guia/ej2_1_dockerfile.jpg)
+![Evidencia Ejercicio 2.1: Construcción optimizada y pruebas de imagen Docker](docs/img/guia/ej2_1_dockerfile.jpg)
 
 ### Ejercicio 2.2. Reparto de CPU con `cgroups`
 
@@ -175,7 +175,7 @@ __pycache__/
 --cpu-period=100000 --cpu-quota=150000
 ```
 
-![Evidencia Ejercicio 2.2 — Pruebas de reparto de CPU con cgroups](docs/img/guia/ej2_2_cgroups.png)
+![Evidencia Ejercicio 2.2: Pruebas de reparto de CPU con cgroups](docs/img/guia/ej2_2_cgroups.png)
 
 ### Ejercicio 2.3. Planificación de memoria y *bin packing*
 
@@ -202,7 +202,7 @@ __pycache__/
 * **(c) Volumen nombrado vacío frente a *bind mount*:**
   Cuando se monta un volumen nombrado vacío sobre un directorio que ya existe en la imagen (`/data/uploads`), Docker copia automáticamente el contenido, propietario (`UID 1000`) y permisos de esa ruta de la imagen hacia el nuevo volumen, a diferencia de un montaje *bind* donde el directorio del anfitrión eclipsa los metadatos de la imagen (Grubor, Cap. 5).
 
-![Evidencia Ejercicio 2.4 — Verificación de volúmenes y permisos UID/GID](docs/img/guia/ej2_4_volumenes_uid.png)
+![Evidencia Ejercicio 2.4: Verificación de volúmenes y permisos UID/GID](docs/img/guia/ej2_4_volumenes_uid.png)
 
 ### Ejercicio 2.5. Depuración de un `Deployment` y `Service` en Kubernetes
 
@@ -212,7 +212,7 @@ __pycache__/
 4. **Falta de `readinessProbe`:** Sin sonda de disponibilidad (*readiness*), Kubernetes envía tráfico a los Pods nuevos apenas se crea el contenedor, antes de que la aplicación termine de arrancar, generando errores `502` durante los despliegues. *Corrección:* Agregar un `readinessProbe` en el puerto `8000`.
 5. **`livenessProbe` acoplada a la base de datos (`/salud-bd`):** Si la base de datos sufre una lentitud temporal, todos los Pods fallan su sonda de `liveness` a la vez y Kubernetes los mata y reinicia simultáneamente. Esa tormenta de reinicios y reconexiones tumba por completo el servicio y satura aún más la base de datos (falla en cascada). *Corrección:* La sonda `livenessProbe` solo debe verificar la salud local del proceso (ej. `/healthz`), dejando la validación de dependencias para `readinessProbe`.
 
-![Evidencia Ejercicio 2.5 — Depuración de manifiestos en Kubernetes](docs/img/guia/ej2_5_kubernetes.png)
+![Evidencia Ejercicio 2.5: Depuración de manifiestos en Kubernetes](docs/img/guia/ej2_5_kubernetes.png)
 
 ### Ejercicio 2.6. Aritmética de actualizaciones progresivas
 
@@ -306,9 +306,9 @@ docker run -d \
   dashboard:1.0
 ```
 
-> **Nota técnica de seguridad (auditoría):** Montar `/var/run/docker.sock` con `:ro` evita modificar o borrar el archivo del socket en el sistema de archivos, pero **no impide enviar peticiones `POST` al socket Unix** (por lo que en Linux sigue permitiendo crear contenedores si el demonio acepta escritura en el socket). La mitigación definitiva en producción es no exponer `/var/run/docker.sock` al contenedor de aplicación, o interponer un *proxy* filtrador de API como `tecnativa/docker-socket-proxy` habilitando únicamente `GET` de lectura.
+> **Nota técnica de seguridad:** Montar `/var/run/docker.sock` con `:ro` evita modificar o borrar el archivo del socket en el sistema de archivos, pero **no impide enviar peticiones `POST` al socket Unix** (por lo que en Linux sigue permitiendo crear contenedores si el demonio acepta escritura en el socket). La mitigación definitiva en producción es no exponer `/var/run/docker.sock` al contenedor de aplicación, o interponer un *proxy* filtrador de API como `tecnativa/docker-socket-proxy` habilitando únicamente `GET` de lectura.
 
-![Evidencia Ejercicio 2.10 — Endurecimiento de contenedor y pruebas de capacidades](docs/img/guia/ej2_10_hardening.png)
+![Evidencia Ejercicio 2.10: Endurecimiento de contenedor y pruebas de capacidades](docs/img/guia/ej2_10_hardening.png)
 
 ---
 
@@ -516,7 +516,7 @@ jobs:
   7. Con la cola de microtareas vacía, el *Event Loop* toma el primer elemento de la cola de eventos $\to$ imprime **`B`**.
   8. Toma el siguiente evento de la cola de eventos (el `Future.delayed`), reanudando `main()` después del `await` $\to$ imprime **`E`**.
 
-![Evidencia Ejercicio 5.1 — Ejecución comprobada del Event Loop de Dart](docs/img/guia/ej5_1_dart_event_loop.png)
+![Evidencia Ejercicio 5.1: Ejecución comprobada del Event Loop de Dart](docs/img/guia/ej5_1_dart_event_loop.png)
 
 ### Ejercicio 5.2. Bloqueo del hilo principal en Android
 
@@ -593,7 +593,7 @@ El *jitter* evita la estampida (*thundering herd*): sin *jitter*, las $10{,}000$
 
 * **(a) Arquitectura propuesta (servicios administrados y *serverless*):**
   Dado que el equipo es de $3$ personas sin experiencia en operación de servidores y con presupuesto bajo:
-  * *Ingesta y alertas (FaaS + Servicios administrados):* Los sensores publican por MQTT a un *broker* administrado (AWS IoT Core / Cloud Pub/Sub). Una función FaaS evalúa cada lectura al vuelo: si $T > 35\,^\circ\text{C}$, envía una notificación *push* inmediata mediante Firebase Cloud Messaging (FCM) en menos de $5\text{ segundos}$ (cumpliendo holgadamente los $< 60\text{ s}$).
+  * *Ingesta y alertas (FaaS + Servicios administrados):* Los sensores publican por MQTT a un *broker* administrado (AWS IoT Core / Cloud Pub/Sub). Una función FaaS evalúa cada lectura al vuelo: si $T > 35\,^\circ\text{C}$, envía una notificación *push* inmediata mediante Firebase Cloud Messaging (FCM) en menos de $5\text{ segundos}$ (cumpliendo sin problema los $< 60\text{ s}$).
   * *Almacenamiento histórico:* Datos recientes en una base de datos de series de tiempo o NoSQL administrada para consultas rápidas de gráficas, con exportación automática de datos antiguos a almacenamiento de objetos frío (S3/GCS) para cumplir los $2\text{ años}$ de histórico a centavos por GB.
   * *API para la app Flutter:* Una API en FastAPI desplegada en un PaaS sin servidor (Cloud Run) o funciones HTTP que escala a cero cuando el encargado no está viendo la app.
 

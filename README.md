@@ -1,26 +1,26 @@
-# TechCore (`pc_store`) — Sistema Web de Inventario y Punto de Venta
+# TechCore (`pc_store`): Sistema Web de Inventario y Punto de Venta
 
-[![CI](https://github.com/Zuriel-Alexander/pc_store/actions/workflows/ci.yml/badge.svg)](https://github.com/Zuriel-Alexander/pc_store/actions/workflows/ci.yml)
+[![Pruebas Automáticas Django y PostgreSQL](https://github.com/Zuriel-Alexander/pc_store/actions/workflows/ci.yml/badge.svg)](https://github.com/Zuriel-Alexander/pc_store/actions/workflows/ci.yml)
 
-Aplicación web transaccional desarrollada con **Python 3.11**, **Django 5.x**, **PostgreSQL 15**, **Gunicorn**, **Bootstrap 5.3** y **Docker Compose** para la gestión integral de inventario de hardware, fichas de computadoras armadas y procesamiento seguro de ventas en mostrador (POS).
+Aplicación web para administrar inventario de componentes de PC, equipos armados y ventas en mostrador (POS), desarrollada con **Python 3.11**, **Django 5.x**, **PostgreSQL 15**, **Gunicorn**, **WhiteNoise**, **Bootstrap 5.3** y **Docker Compose**.
 
 * **Institución:** Facultad de Ingeniería, Universidad Autónoma del Estado de México (UAEMéx)
-* **Materia:** Tecnologías Computacionales I
-* **Catedrático:** Dr. J. Servin
-* **Autor:** Zuriel Alexander Sánchez Hinojosa (Cuenta `1913151`)
+* **Materia:** Tecnologías Computacionales I (`LINC49`)
+* **Profesor:** Dr. J. Servin
+* **Alumno:** Zuriel Alexander Sánchez Hinojosa (Cuenta `1913151`)
 
 ---
 
 ## Arquitectura del Sistema
 
-* **Renderizado del Lado del Servidor (SSR) + API JSON ligera:** Django procesa las vistas bajo el patrón **MVT** (`base.html`) y expone endpoints de solo lectura en JSON (`/api/productos/` y `/api/estado/`) mediante `JsonResponse`.
-* **Servidor WSGI:** **Gunicorn** atiende peticiones HTTP concurrentes en el puerto `8000` a través de `config/wsgi.py`.
-* **Integridad Transaccional:** El cobro en el POS (`ventas/services.py`) opera dentro de `transaction.atomic()` con bloqueo a nivel de fila (`select_for_update()`) en PostgreSQL, evitando sobreventas ante operaciones simultáneas y protegiendo el historial contable (`ON DELETE PROTECT` y baja lógica `activo = False`).
-* **Orquestación (`compose.yaml`) y Automatización (`entrypoint.sh`):** Espera la disponibilidad de PostgreSQL (`techcore_db`) con `netcat` (`nc -z`), aplica migraciones (`migrate`), recolecta estáticos (`collectstatic`), carga datos semilla idempotentes (`seed_data`) e inicia Gunicorn. Los datos persisten en volúmenes nombrados (`postgres_data`, `static_volume`, `media_volume`).
+* **Interfaz MVT (SSR) y API JSON ligera:** Django procesa las vistas desde el servidor con plantillas HTML modulares (`base.html`) y expone endpoints de solo lectura en JSON (`/api/productos/` y `/api/estado/`) mediante `JsonResponse`.
+* **Servidor WSGI y estáticos:** **Gunicorn** atiende las peticiones HTTP en el puerto `8000` mediante `config/wsgi.py`, y **WhiteNoise** sirve los estilos propios (`styles.css`) incluso cuando `DJANGO_DEBUG=False`.
+* **Control de inventario en ventas:** El cobro en el POS (`ventas/services.py`) se ejecuta dentro de `transaction.atomic()` con bloqueo de filas (`select_for_update()`) en PostgreSQL para evitar sobreventas cuando hay dos cobros al mismo tiempo. Los productos ya vendidos quedan protegidos con `ON DELETE PROTECT` y pasan a inactivos (`activo = False`) si se intenta borrarlos.
+* **Orquestación (`compose.yaml`) y arranque (`entrypoint.sh`):** Al levantar el entorno, el contenedor espera a que PostgreSQL (`techcore_db`) responda con `netcat` (`nc -z`), aplica migraciones, reúne archivos estáticos (`collectstatic`), carga datos iniciales sin duplicarlos (`seed_data`) e inicia Gunicorn. La información se conserva en los volúmenes `postgres_data`, `static_volume` y `media_volume`.
 
 ---
 
-## Inicio Rápido (Checklist de Inicio Limpio)
+## Inicio Rápido
 
 ### Prerrequisitos
 * **Git** instalado (`git --version`)
@@ -54,37 +54,58 @@ docker compose up --build
 
 ## Accesos, API y Credenciales de Prueba
 
-* **Aplicación Web (Dashboard / POS):** `http://localhost:8000/`
-* **Panel Administrativo (Django Admin):** `http://localhost:8000/admin/`
-* **API REST Ligera (Catálogo y métricas en JSON):** `http://localhost:8000/api/productos/`
-* **API de Estado (Healthcheck JSON):** `http://localhost:8000/api/estado/`
+* **Aplicación web (Dashboard y POS):** `http://localhost:8000/`
+* **Panel administrativo (Django Admin):** `http://localhost:8000/admin/`
+* **API JSON de productos y resumen:** `http://localhost:8000/api/productos/`
+* **API JSON de estado del servicio:** `http://localhost:8000/api/estado/`
 * **Usuario inicial (`seed_data`):** `admin`
-* **Contraseña inicial (entorno de pruebas):** `admin123`
+* **Contraseña inicial (pruebas):** `admin123`
 
 ---
 
 ## Comandos Útiles de Administración, Pruebas y Persistencia
 
 ```bash
-# Verificar estado de los contenedores (techcore_web y techcore_db)
+# Ver el estado de los contenedores (techcore_web y techcore_db)
 docker compose ps
 
-# Ejecutar las 20 pruebas unitarias automatizadas (dentro del contenedor web)
+# Ejecutar las 20 pruebas unitarias dentro del contenedor web
 docker compose exec web python manage.py test
 
-# Monitorear registros del servidor web en tiempo real
+# Ver los registros del servidor web en tiempo real
 docker compose logs -f web
 
-# Apagar los contenedores conservando la base de datos intacta (en postgres_data)
+# Apagar los contenedores sin perder los datos (guardados en postgres_data)
 docker compose down
 
-# Volver a encender comprobando que los datos persistieron
+# Volver a encender para comprobar que los datos se conservaron
 docker compose up -d
+```
+
+### Comandos útiles de Docker y consulta rápida de API
+
+| Ruta | Método | Descripción |
+| :--- | :--- | :--- |
+| `/` | `GET` | Interfaz principal (Dashboard y catálogo visual; requiere inicio de sesión) |
+| `/admin/` | `GET` | Panel administrativo de Django |
+| `/api/productos/` | `GET` | Listado JSON de productos activos y resumen de existencias |
+| `/api/estado/` | `GET` | Estado del servicio y verificación de conexión a PostgreSQL en JSON |
+
+```bash
+# Consultar la API desde la terminal
+curl http://localhost:8000/api/productos/
+curl http://localhost:8000/api/estado/
+
+# Seguir los registros de Gunicorn/Django en vivo
+docker compose logs -f web
+
+# Apagar y borrar volúmenes (reinicio limpio de la base de datos)
+docker compose down -v
 ```
 
 ---
 
-## Entregables del Curso (UAEMéx — Tecnologías Computacionales I)
+## Entregables del Curso (UAEMéx, Tecnologías Computacionales I)
 
 * **Alumno:** Zuriel Alexander Sánchez Hinojosa
 * **Número de cuenta:** `1913151`
@@ -92,5 +113,5 @@ docker compose up -d
 
 ### Documentos finales en este repositorio
 
-* **[`SHZA_1913151_reporte.md`](SHZA_1913151_reporte.md)** — Reporte técnico final, diagrama de arquitectura Mermaid, modelo cloud (NIST SP 800-145), resumen de las 20 pruebas/CI, manual de despliegue y declaración de terceros.
-* **[`SHZA_1913151_guia.md`](SHZA_1913151_guia.md)** — Guía de estudio y 30 ejercicios resueltos y auditados (Unidades 1–6) con evidencias de ejecución.
+* **[`SHZA_1913151_reporte.md`](SHZA_1913151_reporte.md)**: Reporte técnico final, diagrama de arquitectura en Mermaid, modelo en la nube (NIST SP 800-145), resumen de las 20 pruebas y CI/CD, manual de despliegue y declaración de terceros.
+* **[`SHZA_1913151_guia.md`](SHZA_1913151_guia.md)**: Guía de estudio y 30 ejercicios resueltos y auditados (Unidades 1 a 6) con capturas de evidencia.
