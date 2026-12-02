@@ -5,4 +5,5 @@
 Django>=5.0,<5.2           # El corazón del sistema web (pantallas, usuarios, base de datos)
 psycopg2-binary>=2.9.9     # El "traductor" para hablar con la base de datos PostgreSQL
 gunicorn>=21.2.0           # El servidor que mantiene la tienda encendida y atiende a los usuarios
+whitenoise>=6.6.0          # Sirve los archivos de diseño (CSS) directamente cuando DEBUG está apagado
 Pillow>=10.2.0             # Librería para manejar y guardar las fotos de los productos

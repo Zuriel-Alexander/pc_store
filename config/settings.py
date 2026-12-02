@@ -36,6 +36,7 @@ INSTALLED_APPS = [
 # (sesiones, protección contra ataques, usuario conectado, mensajes, etc.).
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # Sirve los archivos estáticos (CSS) incluso con DEBUG=False
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
